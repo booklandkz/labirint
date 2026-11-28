@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ғибратты әңгімелер викторинасы және Лабиринт</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #f0fdf4 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        @keyframes blobFloat {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -40px) scale(1.08); }
+            66% { transform: translate(-25px, 20px) scale(0.95); }
+        }
+        .bg-blob {
+            animation: blobFloat 14s ease-in-out infinite;
+        }
+        .bg-blob-delay {
+            animation: blobFloat 18s ease-in-out infinite reverse;
+        }
+
+        @keyframes cardPopIn {
+            0% {
+                opacity: 0;
+                transform: translateY(18px) scale(0.93);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        .card-animate-in {
+            opacity: 0;
+            animation: cardPopIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .card-hover:hover:not(:disabled) {
+            transform: translateY(-6px) scale(1.03);
+            box-shadow: 0 18px 28px -8px rgba(79, 70, 229, 0.35);
+        }
+        .card-hover:active:not(:disabled) {
+            transform: translateY(-2px) scale(0.98);
+        }
+
+        .shine-effect::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(
+                120deg,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0.35) 50%,
+                rgba(255, 255, 255, 0) 100%
+            );
+            transform: skewX(-25deg);
+            transition: left 0.65s ease;
+        }
+        .shine-effect:hover::after {
+            left: 140%;
+        }
+
+        .modal-enter {
+            animation: modalFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.92) translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-indigo-600 selection:text-white flex flex-col justify-between p-4 sm:p-6 lg:p-8 relative">
+
+    <!-- Артқы фондағы сәндік жарық сфералары -->
+    <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+        <div class="bg-blob absolute -top-24 -left-24 w-96 h-96 rounded-full bg-indigo-200/50 blur-3xl"></div>
+        <div class="bg-blob-delay absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-purple-200/50 blur-3xl"></div>
+        <div class="bg-blob absolute -bottom-24 left-1/3 w-80 h-80 rounded-full bg-emerald-200/50 blur-3xl"></div>
+    </div>
+
+    <!-- Жоғарғы тақырып панелі -->
+    <header class="max-w-6xl w-full mx-auto mb-8">
+        <div class="bg-white/90 backdrop-blur-md border border-slate-200/80 rounded-3xl p-5 sm:p-6 shadow-xl shadow-slate-200/60 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="text-center md:text-left">
+                <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold uppercase tracking-wider mb-1.5">
+                    5–6 сынып • Ғибратты әңгімелер
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-black bg-gradient-to-r from-indigo-600 via-purple-600 to-emerald-600 bg-clip-text text-transparent">
+                    Ойлан, Тап, Жауап Бер!
+                </h1>
+                <p class="text-slate-500 text-sm sm:text-base mt-1 font-medium">
+                    20 сұрақ ұяшығы және 4 командаға арналған лабиринт сайысы
+                </p>
+            </div>
+
+            <!-- Статистика және қайта бастау -->
+            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+                <div class="bg-indigo-50/90 border border-indigo-100 rounded-2xl px-5 py-2.5 flex items-center gap-3 shadow-sm">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/30">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500 uppercase tracking-wider font-bold">Сұрақтар</div>
+                        <div class="text-lg sm:text-xl font-black text-indigo-600"><span id="completed-count">0</span> / 20</div>
+                    </div>
+                </div>
+
+                <button type="button" onclick="openResetConfirm()" class="bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 hover:border-rose-200 px-4 py-3 rounded-2xl text-sm font-bold shadow-sm transition-all duration-200 hover:scale-105 active:scale-95 flex items-center gap-2 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    <span>Қайта бастау</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Негізгі бөлім -->
+    <main class="max-w-6xl w-full mx-auto flex-grow space-y-12">
+        
+        <!-- 1-БӨЛІМ: 20 СҰРАҚ ҰЯШЫҚТАРЫ -->
+        <section>
+            <div class="flex items-center justify-between mb-4 px-1">
+                <h2 class="text-lg sm:text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full bg-indigo-600 inline-block"></span>
+                    1-кезең: Ғибратты әңгімелер бойынша сұрақтар
+                </h2>
+                <span class="text-xs sm:text-sm font-semibold text-slate-500 bg-white/80 px-3 py-1 rounded-full border border-slate-200">
+                    Ұяшықты таңдаңыз
+                </span>
+            </div>
+
+            <div id="grid-container" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-5">
+                <!-- JavaScript арқылы 20 ұяшық толтырылады -->
+            </div>
+        </section>
+
+        <!-- 2-БӨЛІМ: 4 КОМАНДАҒА АРНАЛҒАН ЛАБИРИНТ ОЙЫНЫ -->
+        <section class="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-3xl p-5 sm:p-8 shadow-xl shadow-slate-200/60">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4 pb-6 border-b border-slate-200/80">
+                <div class="text-center md:text-left">
+                    <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold uppercase tracking-wider mb-1">
+                        2-кезең • Командалық жарыс
+                    </span>
+                    <h2 class="text-xl sm:text-2xl font-black text-slate-900">
+                        «Әкеге апарар жол» лабиринті
+                    </h2>
+                    <p class="text-slate-500 text-sm font-medium mt-0.5">
+                        Баланы (👦) экранда саусақпен немесе тінтуірмен жылжытып әкесіне (👨) жеткізіңіз
+                    </p>
+                </div>
+
+                <!-- 4 команда индикаторы -->
+                <div id="team-indicators" class="flex flex-wrap items-center justify-center gap-2">
+                    <!-- JS арқылы 1-4 команда статусы шығады -->
+                </div>
+            </div>
+
+            <!-- Лабиринт ойын алаңы (тек лабиринттің өзі, нұсқаулықсыз) -->
+            <div class="mt-6 flex flex-col items-center justify-center">
+                <div class="w-full max-w-[540px] flex flex-col items-center">
+                    <div class="w-full flex items-center justify-between mb-3 px-1 gap-2">
+                        <span id="current-team-badge" class="px-4 py-1.5 rounded-xl bg-indigo-600 text-white text-sm font-extrabold shadow-md shadow-indigo-500/25">
+                            1-команда кезегі
+                        </span>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs sm:text-sm font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+                                Қадамдар: <span id="maze-steps-count" class="text-indigo-600 font-black">0</span>
+                            </span>
+                            <button type="button" onclick="restartCurrentTeamMaze()" class="px-3.5 py-1.5 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer">
+                                Қайта
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="maze-canvas-wrapper" class="w-full aspect-square bg-slate-900 rounded-2xl p-2.5 shadow-2xl border-4 border-indigo-200 relative overflow-hidden">
+                        <canvas id="maze-canvas" class="w-full h-full rounded-xl block touch-none cursor-grab active:cursor-grabbing"></canvas>
+                        
+                        <!-- Барлық 4 команда аяқтағанда шығатын экран -->
+                        <div id="all-teams-finished-overlay" class="hidden absolute inset-0 bg-slate-900/92 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center text-white">
+                            <div class="text-5xl mb-3">🏆</div>
+                            <h3 class="text-2xl font-black text-amber-400 mb-2">Тамаша! Барлық 4 команда мәреге жетті!</h3>
+                            <p class="text-slate-300 text-sm mb-6 max-w-sm">Барлық командалар әкесіне апарар жолды сәтті тауып, кітап сұрақтарына жауап берді.</p>
+                            <button type="button" onclick="resetMazeGame()" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-lg transition-all cursor-pointer">
+                                Лабиринтті қайта бастау
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Төменгі ақпарат -->
+    <footer class="max-w-6xl w-full mx-auto mt-10 text-center text-slate-500 text-xs sm:text-sm font-medium">
+        <p>Ұяшықтардағы сұрақтарға жауап беріп, командалық лабиринтте әкесіне апарар жолды табыңыздар!</p>
+    </footer>
+
+    <!-- 1. Ұяшық сұрағының модальді терезесі -->
+    <div id="question-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="modal-enter bg-white border border-slate-200 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200/80 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span id="modal-badge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-indigo-100 text-indigo-700">
+                        1-сұрақ
+                    </span>
+                    <span id="modal-story-name" class="text-xs sm:text-sm font-bold text-slate-500">
+                        «Тапқырлық»
+                    </span>
+                </div>
+                <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-200/70 transition-colors cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-6 sm:p-8 overflow-y-auto space-y-5 bg-white">
+                <div class="bg-indigo-50/70 border border-indigo-200/80 rounded-2xl p-6">
+                    <div class="text-xs font-extrabold text-indigo-600 uppercase tracking-wider mb-2">Сұрақ:</div>
+                    <p id="modal-question-text" class="text-slate-900 text-lg sm:text-xl font-bold leading-relaxed"></p>
+                </div>
+
+                <div class="flex flex-col items-start">
+                    <button type="button" onclick="toggleHint()" class="text-xs sm:text-sm font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-4 py-2 rounded-xl transition-colors cursor-pointer flex items-center gap-2">
+                        <span>💡 Тірек жауапты көрсету / жасыру</span>
+                    </button>
+                    <div id="modal-hint-box" class="hidden mt-3 w-full bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 text-slate-700 text-sm sm:text-base font-medium leading-relaxed">
+                        <span class="font-extrabold text-emerald-700">Дұрыс жауап бағыты: </span>
+                        <span id="modal-hint-text"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-end gap-3">
+                <button type="button" onclick="closeModal()" class="w-full sm:w-auto px-5 py-3 rounded-xl font-semibold text-slate-600 bg-white border border-slate-300 hover:bg-slate-100 transition-all cursor-pointer">
+                    Жабу
+                </button>
+                <button type="button" onclick="markAsCompleted()" class="w-full sm:w-auto px-7 py-3 rounded-xl font-bold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-lg shadow-emerald-500/30 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Орындалды</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Лабиринт финишіндегі сұрақ терезесі -->
+    <div id="maze-finish-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+        <div class="modal-enter bg-white border border-slate-200 rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="text-2xl">🎉</span>
+                    <span id="maze-modal-team-title" class="text-base sm:text-lg font-black">
+                        1-команда мәреге жетті!
+                    </span>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-white/20 text-xs font-extrabold uppercase">
+                    Финиш сұрағы
+                </span>
+            </div>
+
+            <div class="p-6 sm:p-8 overflow-y-auto space-y-5 bg-white">
+                <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-6">
+                    <div id="maze-modal-story" class="text-xs font-extrabold text-amber-700 uppercase tracking-wider mb-2"></div>
+                    <p id="maze-modal-question" class="text-slate-900 text-lg sm:text-xl font-bold leading-relaxed"></p>
+                </div>
+
+                <div>
+                    <button type="button" onclick="toggleMazeHint()" class="text-xs sm:text-sm font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-4 py-2 rounded-xl transition-colors cursor-pointer">
+                        💡 Жауап бағытын көру
+                    </button>
+                    <div id="maze-modal-hint-box" class="hidden mt-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-slate-700 text-sm sm:text-base font-medium">
+                        <span class="font-extrabold text-emerald-700">Түйін / Жауап: </span>
+                        <span id="maze-modal-hint"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-50 border-t border-slate-200/80 flex justify-end">
+                <button type="button" id="next-team-btn" onclick="proceedToNextTeam()" class="w-full sm:w-auto px-7 py-3.5 rounded-xl font-extrabold text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 shadow-lg shadow-indigo-500/30 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer">
+                    Келесі командаға өту ➔
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Жалпы қайта бастауды растау терезесі -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="modal-enter bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+            </div>
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Барлық ойынды қайта бастау керек пе?</h3>
+            <p class="text-slate-500 text-sm mb-6">20 сұрақ ұяшығы мен 4 командалық лабиринт бастапқы қалпына келеді.</p>
+            <div class="flex gap-3 justify-center">
+                <button type="button" onclick="closeResetConfirm()" class="flex-1 px-4 py-2.5 rounded-xl font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">
+                    Бас тарту
+                </button>
+                <button type="button" onclick="resetAllGames()" class="flex-1 px-4 py-2.5 rounded-xl font-bold text-white bg-rose-600 hover:bg-rose-700 shadow-md transition-colors cursor-pointer">
+                    Иә, қайта бастау
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 20 ҒИБРАТТЫ ӘҢГІМЕ БОЙЫНША СҰРАҚТАР (5-6 СЫНЫП)
+        // ==========================================
+        const quizData = [
+            {
+                id: 1,
+                story: '«1. Тапқырлық»',
+                question: 'Хасан мен Хұсейн қарияның дәретті дұрыс алмағанын көргенде, оны ренжітпей қалай түзетті?',
+                hint: 'Олар қарияға «екеуміз дәретті кім дұрыс алады деп таласып қалдық, қарап беріңізші» деп, өздері дұрыс алып көрсетті.'
+            },
+            {
+                id: 2,
+                story: '«2. Өміріміздегі 1 мен 0-дер»',
+                question: 'Математика профессоры тақтаға жазған ең басты «1» саны адамның қандай қасиетін білдіреді?',
+                hint: 'Адамгершілікті білдіреді. Адамгершілік («1») болмаса, қалған жетістіктердің («0»-дердің) құны қалмайды.'
+            },
+            {
+                id: 3,
+                story: '«3. Оқыту жақсы көруден басталады»',
+                question: 'Ауыл балаларының болашақта дәрігер, заңгер, кәсіпкер болып өсуіне мектеп мұғалімінің қандай әрекеті себеп болды?',
+                hint: 'Мұғалім балаларды шын жүрегімен жақсы көрді және әрқайсысының қолынан бір нәрсе келетініне сенді.'
+            },
+            {
+                id: 4,
+                story: '«4. Дұға күші»',
+                question: 'Құрғақшылық кезінде жаңбыр сұрауға шыққан ауыл тұрғындарының ішінде бір қыз несімен ерекшеленді?',
+                hint: 'Ол жаңбыр жауатынына шын сеніп, өзімен бірге қолшатыр ала келген еді.'
+            },
+            {
+                id: 5,
+                story: '«5. Құнды сурет»',
+                question: 'Суретші қымбат туындысын кішкентай балаға неліктен жинаған ақшасына сатып берді?',
+                hint: 'Себебі бала ағасына сыйлық жасау үшін бір жыл бойы бар ақшасын жинап, шынайы ықылас танытты.'
+            },
+            {
+                id: 6,
+                story: '«6. Балықшы мен жын»',
+                question: 'Балықшы жыннан бірінші тілегіне «ақылды болуды» сұраған соң, неге қалған екі тілегінен бас тартты?',
+                hint: 'Ақылды болған соң өзіне не қажет екенін түсініп, қолында бар нәрсеге қанағат етуді үйренді.'
+            },
+            {
+                id: 7,
+                story: '«7. Сені ояу деп білгеніміз үшін»',
+                question: 'Үйін ұры тонап кеткен кемпір патшаға: «Біз неліктен үйімізде тыныш ұйықтайтын едік?» деп жауап берді?',
+                hint: '«Патшамыз ояу, елді күзетіп, қауіпсіздігімізді сақтап отыр деп сенгендіктен» деп жауап берді.'
+            },
+            {
+                id: 8,
+                story: '«8. Ұйқыңнан оятып жібердім бе?»',
+                question: 'Түнгі сағат үш жарымда қоңырау шалған анасы ұлына неліктен дәл сол уақытта хабарласқанын айтты?',
+                hint: 'Осыдан 30 жыл бұрын дәл сол уақытта ұлы дүниеге келіп, анасын оятқан еді — анасы оны туған күнімен құттықтады.'
+            },
+            {
+                id: 9,
+                story: '«9. Аяғымды қысады»',
+                question: 'Рим генералы достарына әдемі әрі қымбат етігін көрсету арқылы қандай ойды түсіндіргісі келді?',
+                hint: 'Сырт көзге бәрі мінсіз көрінгенімен, адамның ішкі жағдайы мен сезімін басқалар біле бермейтінін түсіндірді.'
+            },
+            {
+                id: 10,
+                story: '«10. Екі таңдау – екі есік»',
+                question: 'Ғұлама самурайдың қандай екі әрекетін «тозақтың есігі» және «жәннаттың есігі» деп атады?',
+                hint: 'Ашуланып қылышын суырғанын — тозақтың есігі, ал сабыр сақтап қылышын қынабына салғанын — жәннаттың есігі деді.'
+            },
+            {
+                id: 11,
+                story: '«11. Маңдайыма жазылмапты»',
+                question: '«Маңдайыма намаз оқу жазылмапты» деп сылтау айтқан адамға қария қандай кеңес берді?',
+                hint: 'Жақсы істі тек ойлап жүре бермей, алдымен кішкентай қадам жасап, дәрет алып бастауға кеңес берді.'
+            },
+            {
+                id: 12,
+                story: '«12. Қораз бен иттің әңгімесі»',
+                question: 'Жануарлар тілін үйренген адам болашаққа алаңдап, қолындағы бар нәрсесінен қалай айырылды?',
+                hint: 'Қораздың сөзін естіп қорқып, алдын ала малдарын сатып жіберді; әңгіме қолындағы нығметтің қадірін білуге үйретеді.'
+            },
+            {
+                id: 13,
+                story: '«13. Өмір жаңғырығы»',
+                question: 'Таудағы жаңғырық арқылы әкесі баласына адамдармен қарым-қатынас туралы қандай сабақ берді?',
+                hint: 'Адамдарға қалай сөйлесең, олар да саған солай жауап береді: жақсы сөз бен мейірімділік өзіңе қайта оралады.'
+            },
+            {
+                id: 14,
+                story: '«14. Тесік құмыра»',
+                question: 'Өзін пайдасыз сезінген тесік құмыра жол бойында қандай пайдалы іс атқарып жүргенін білді?',
+                hint: 'Су тасушы сепкен тұқымдарды жол бойы аққан суымен суарып, әдемі гүлдердің өсуіне себеп болған.'
+            },
+            {
+                id: 15,
+                story: '«15. Өздігінен өзі»',
+                question: 'Арман мен оның көршісі қыс күндері қандай жақсылықты үнсіз жасап жүрген екен?',
+                hint: 'Екеуі де таңертең ерте тұрып, бір-бірінің үйінің алдындағы қарды үнсіз күреп тазалап жүрген.'
+            },
+            {
+                id: 16,
+                story: '«16. Ананың жүрегі»',
+                question: 'Баласы дөрекі сөйлеп ренжітсе де, анасы оған неліктен ешқашан жамандық тілемейді?',
+                hint: 'Себебі ананың жүрегі әрдайым баласына алаңдайды, ол баласының аман әрі жақсы адам болуын ғана қалайды.'
+            },
+            {
+                id: 17,
+                story: '«17. Ескі шұлық»',
+                question: 'Әкесі ұлына ескі шұлық арқылы тазалық пен ұқыптылық туралы не айтты?',
+                hint: 'Ұқыпты болу үшін қымбат киім қажет емес, бар нәрсені таза ұстап, қадірлей білу маңызды екенін айтты.'
+            },
+            {
+                id: 18,
+                story: '«18. Жақсы көргеніңізді айтыңыз»',
+                question: 'Досының кеңесінен кейін кейіпкер жақындарымен қарым-қатынасын қалай жақсартты?',
+                hint: 'Ол ұялмай анасына, бауырлары мен достарына жақсы көретінін айтып, алғыс пен жылы сөздерін білдіре бастады.'
+            },
+            {
+                id: 19,
+                story: '«19. Бір стакан сүт»',
+                question: 'Жас әйел аш жүрген Ховард есімді балаға сүт бергенде, ақысына неліктен ақша алмады?',
+                hint: '«Жақсылық үшін ақы сұрамаймыз, анам бізге осылай үйреткен» деп мейірімділік танытты.'
+            },
+            {
+                id: 20,
+                story: '«20. Әлемді түзеткің келсе»',
+                question: 'Бұл әңгіменің басты түйіні қандай? Әлемді жақсартуды неден бастау керек?',
+                hint: 'Әлемді жақсартуды алдымен өзіңнен және ең жақын адамдарыңа көңіл бөлуден бастау керек.'
+            }
+        ];
+
+        // ==========================================
+        // 2. 4 КОМАНДАҒА АРНАЛҒАН ЛАБИРИНТТЕР (БАРЛЫҒЫ ТЕКСЕРІЛГЕН, АШЫҚ ЖОЛЫ БАР)
+        // ==========================================
+        const teamMazes = [
+            {
+                teamName: '1-команда',
+                color: '#4f46e5',
+                story: '«1. Тапқырлық» әңгімесі бойынша финиш сұрағы',
+                question: 'Хасан мен Хұсейн қарияның дәретті қате алғанын көргенде, оны ұялтпау үшін қандай тапқырлық жасады?',
+                hint: 'Олар «Екеуміз дәретті кім дұрыс алады деп таласып қалдық, қарап беріңізші» деп, өздері дұрыс алып көрсетті.',
+                grid: [
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,0,0,0,1,0,0,0,0,0,1,0,1],
+                    [1,0,1,0,1,0,1,1,1,0,1,0,1],
+                    [1,0,1,0,0,0,1,0,0,0,0,0,1],
+                    [1,0,1,1,1,1,1,0,1,1,1,0,1],
+                    [1,0,0,0,0,0,0,0,1,0,0,0,1],
+                    [1,1,1,0,1,1,1,1,1,0,1,1,1],
+                    [1,0,0,0,1,0,0,0,0,0,0,0,1],
+                    [1,0,1,1,1,0,1,1,1,1,1,0,1],
+                    [1,0,1,0,0,0,1,0,0,0,1,0,1],
+                    [1,0,1,0,1,1,1,0,1,0,1,0,1],
+                    [1,0,0,0,1,0,0,0,1,0,0,0,1],
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1]
+                ],
+                start: { x: 1, y: 1 },
+                goal: { x: 11, y: 11 }
+            },
+            {
+                teamName: '2-команда',
+                color: '#059669',
+                story: '«13. Өмір жаңғырығы» әңгімесі бойынша финиш сұрағы',
+                question: 'Тауда сүрініп ашуланған балаға әкесі өмірдегі қарым-қатынасты неге теңеп түсіндірді?',
+                hint: 'Жаңғырыққа теңеді: адамдарға жақсы сөз айтсаң — жақсылық, жаман сөз айтсаң — жамандық қайтады.',
+                grid: [
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,0,1,0,0,0,1,0,0,0,0,0,1],
+                    [1,0,1,0,1,0,1,0,1,1,1,0,1],
+                    [1,0,0,0,1,0,0,0,1,0,0,0,1],
+                    [1,1,1,1,1,1,1,0,1,0,1,1,1],
+                    [1,0,0,0,0,0,1,0,0,0,0,0,1],
+                    [1,0,1,1,1,0,1,1,1,1,1,0,1],
+                    [1,0,1,0,0,0,0,0,0,0,1,0,1],
+                    [1,0,1,0,1,1,1,1,1,0,1,0,1],
+                    [1,0,0,0,1,0,0,0,1,0,0,0,1],
+                    [1,1,1,0,1,0,1,0,1,1,1,0,1],
+                    [1,0,0,0,0,0,1,0,0,0,0,0,1],
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1]
+                ],
+                start: { x: 1, y: 1 },
+                goal: { x: 11, y: 11 }
+            },
+            {
+                teamName: '3-команда',
+                color: '#7c3aed',
+                story: '«19. Бір стакан сүт» әңгімесі бойынша финиш сұрағы',
+                question: 'Көп жылдан кейін дәрігер Ховард өзіне кішкентай кезінде сүт берген әйелге қандай жақсылық жасады?',
+                hint: 'Оның ауруханадағы емделу шығынын толық өзі төлеп, қағазға «Бір стакан сүттің ақысы толық төленді» деп жазды.',
+                grid: [
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,0,0,0,0,0,1,0,0,0,0,0,1],
+                    [1,0,1,1,1,0,1,0,1,1,1,0,1],
+                    [1,0,1,0,0,0,0,0,1,0,0,0,1],
+                    [1,0,1,0,1,1,1,1,1,0,1,1,1],
+                    [1,0,0,0,1,0,0,0,0,0,1,0,1],
+                    [1,1,1,1,1,0,1,1,1,0,1,0,1],
+                    [1,0,0,0,0,0,1,0,0,0,0,0,1],
+                    [1,0,1,1,1,1,1,0,1,1,1,0,1],
+                    [1,0,1,0,0,0,0,0,1,0,0,0,1],
+                    [1,0,1,0,1,1,1,1,1,0,1,0,1],
+                    [1,0,0,0,1,0,0,0,0,0,0,0,1],
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1]
+                ],
+                start: { x: 1, y: 1 },
+                goal: { x: 11, y: 11 }
+            },
+            {
+                teamName: '4-команда',
+                color: '#d97706',
+                story: '«20. Әлемді түзеткің келсе» әңгімесі бойынша финиш сұрағы',
+                question: 'Болаттың кішкентай баласы жыртылған әлем картасын неліктен бірнеше минуттың ішінде тез құрастырып шықты?',
+                hint: 'Картаның екінші бетінде адамның суреті болған. Бала алдымен адамды дұрыс құрастырғанда, әлем картасы да дұрыс шықты.',
+                grid: [
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,0,0,0,1,0,0,0,1,0,0,0,1],
+                    [1,1,1,0,1,0,1,0,1,0,1,0,1],
+                    [1,0,0,0,0,0,1,0,0,0,1,0,1],
+                    [1,0,1,1,1,1,1,1,1,0,1,0,1],
+                    [1,0,1,0,0,0,0,0,1,0,0,0,1],
+                    [1,0,1,0,1,1,1,0,1,1,1,0,1],
+                    [1,0,0,0,1,0,0,0,0,0,1,0,1],
+                    [1,1,1,0,1,0,1,1,1,0,1,0,1],
+                    [1,0,0,0,1,0,1,0,0,0,0,0,1],
+                    [1,0,1,1,1,0,1,0,1,1,1,0,1],
+                    [1,0,0,0,0,0,1,0,0,0,0,0,1],
+                    [1,1,1,1,1,1,1,1,1,1,1,1,1]
+                ],
+                start: { x: 1, y: 1 },
+                goal: { x: 11, y: 11 }
+            }
+        ];
+
+        // ==========================================
+        // 3. ОЙЫН КҮЙІ ЖӘНЕ ДЫБЫС ЭФФЕКТІЛЕРІ
+        // ==========================================
+        let completedIds = new Set();
+        let activeItemId = null;
+        let isFirstRender = true;
+
+        let currentTeamIndex = 0;
+        let completedTeams = new Set();
+        let playerPos = { x: 1, y: 1 };
+        let stepsCount = 0;
+        let trailHistory = [];
+        let isMazeModalOpen = false;
+
+        // Web Audio API дыбыстары
+        let audioCtx = null;
+        function playTone(freq, type = 'sine', duration = 0.15, vol = 0.12) {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function playOpenSound() {
+            playTone(520, 'sine', 0.12, 0.1);
+            setTimeout(() => playTone(680, 'sine', 0.15, 0.1), 60);
+        }
+
+        function playSuccessSound() {
+            playTone(523.25, 'triangle', 0.14, 0.14);
+            setTimeout(() => playTone(659.25, 'triangle', 0.14, 0.14), 80);
+            setTimeout(() => playTone(783.99, 'triangle', 0.25, 0.16), 160);
+        }
+
+        function playStepSound() {
+            playTone(340, 'sine', 0.05, 0.05);
+        }
+
+        function playWallSound() {
+            playTone(150, 'sawtooth', 0.08, 0.06);
+        }
+
+        // ==========================================
+        // 4. 20 ҰЯШЫҚТЫ ЭКРАНҒА ШЫҒАРУ
+        // ==========================================
+        const cardGradients = [
+            'from-blue-500 to-indigo-600 border-blue-300/60',
+            'from-indigo-500 to-purple-600 border-indigo-300/60',
+            'from-emerald-500 to-teal-600 border-emerald-300/60',
+            'from-amber-500 to-orange-600 border-amber-300/60',
+            'from-sky-500 to-cyan-600 border-sky-300/60'
+        ];
+
+        function renderGrid() {
+            const container = document.getElementById('grid-container');
+            container.innerHTML = '';
+
+            quizData.forEach((item, index) => {
+                const isCompleted = completedIds.has(item.id);
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.disabled = isCompleted;
+
+                const animClass = isFirstRender ? 'card-animate-in' : '';
+                if (isFirstRender) {
+                    button.style.animationDelay = `${index * 35}ms`;
+                }
+
+                if (isCompleted) {
+                    button.className = `${animClass} relative h-28 sm:h-32 rounded-2xl bg-slate-200/80 border border-slate-300 p-3 flex flex-col items-center justify-center text-slate-400 cursor-not-allowed select-none overflow-hidden transition-all duration-300`;
+                    button.innerHTML = `
+                        <div class="w-9 h-9 rounded-full bg-white shadow-sm flex items-center justify-center mb-1.5 text-emerald-500">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </div>
+                        <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-500">Орындалды</span>
+                        <span class="text-[11px] text-slate-400 font-semibold">#${item.id}</span>
+                    `;
+                } else {
+                    const grad = cardGradients[index % cardGradients.length];
+                    button.className = `${animClass} card-hover shine-effect relative h-28 sm:h-32 rounded-2xl bg-gradient-to-br ${grad} border p-3 flex flex-col items-center justify-center text-white shadow-md cursor-pointer group overflow-hidden`;
+                    button.onclick = () => openQuestionModal(item.id);
+
+                    button.innerHTML = `
+                        <div class="absolute -right-4 -bottom-4 w-16 h-16 rounded-full bg-white/15 group-hover:scale-150 transition-transform duration-500"></div>
+                        <div class="text-2xl sm:text-3xl font-black tracking-tight drop-shadow group-hover:scale-110 transition-transform duration-300">
+                            ${item.id}
+                        </div>
+                        <div class="mt-1.5 px-3 py-0.5 rounded-full bg-white/20 text-[11px] sm:text-xs font-bold text-white">
+                            Сұрақ
+                        </div>
+                    `;
+                }
+
+                container.appendChild(button);
+            });
+
+            isFirstRender = false;
+            document.getElementById('completed-count').textContent = completedIds.size;
+        }
+
+        function openQuestionModal(id) {
+            if (completedIds.has(id)) return;
+            const item = quizData.find(q => q.id === id);
+            if (!item) return;
+
+            playOpenSound();
+            activeItemId = id;
+
+            document.getElementById('modal-badge').textContent = `${item.id}-сұрақ`;
+            document.getElementById('modal-story-name').textContent = item.story;
+            document.getElementById('modal-question-text').textContent = item.question;
+            document.getElementById('modal-hint-text').textContent = item.hint;
+            document.getElementById('modal-hint-box').classList.add('hidden');
+
+            const modal = document.getElementById('question-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function toggleHint() {
+            document.getElementById('modal-hint-box').classList.toggle('hidden');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('question-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeItemId = null;
+        }
+
+        function markAsCompleted() {
+            if (activeItemId === null) return;
+            playSuccessSound();
+            completedIds.add(activeItemId);
+            closeModal();
+            renderGrid();
+        }
+
+        // ==========================================
+        // 5. ЛАБИРИНТ ЛОГИКАСЫ ЖӘНЕ ЭКРАНДА ЖЫЛЖЫТУ
+        // ==========================================
+        function initTeamMaze(index) {
+            currentTeamIndex = index;
+            const maze = teamMazes[currentTeamIndex];
+            playerPos = { x: maze.start.x, y: maze.start.y };
+            stepsCount = 0;
+            trailHistory = [{ x: playerPos.x, y: playerPos.y }];
+
+            updateTeamUI();
+            drawMaze();
+        }
+
+        function updateTeamUI() {
+            const indicatorsEl = document.getElementById('team-indicators');
+            indicatorsEl.innerHTML = '';
+
+            teamMazes.forEach((t, idx) => {
+                const isDone = completedTeams.has(idx);
+                const isCurrent = idx === currentTeamIndex && !isDone;
+                const badge = document.createElement('div');
+
+                if (isDone) {
+                    badge.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center gap-1';
+                    badge.innerHTML = `<span>✓</span><span>${t.teamName}</span>`;
+                } else if (isCurrent) {
+                    badge.className = 'px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-md flex items-center gap-1.5 scale-105 transition-transform';
+                    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-300 animate-ping"></span><span>${t.teamName}</span>`;
+                } else {
+                    badge.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-400 border border-slate-200';
+                    badge.textContent = t.teamName;
+                }
+                indicatorsEl.appendChild(badge);
+            });
+
+            const currentMaze = teamMazes[currentTeamIndex];
+            const teamBadge = document.getElementById('current-team-badge');
+            teamBadge.textContent = `${currentMaze.teamName} кезегі`;
+            teamBadge.style.backgroundColor = currentMaze.color;
+
+            document.getElementById('maze-steps-count').textContent = stepsCount;
+        }
+
+        function drawMaze() {
+            const canvas = document.getElementById('maze-canvas');
+            if (!canvas) return;
+            const wrapper = document.getElementById('maze-canvas-wrapper');
+            const size = wrapper.clientWidth - 20;
+            if (size <= 0) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const maze = teamMazes[currentTeamIndex];
+            const grid = maze.grid;
+            const rows = grid.length;
+            const cols = grid[0].length;
+            const cellSize = size / cols;
+
+            // Фон (Жол)
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, size, size);
+
+            // Қабырғаларды салу
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const x = c * cellSize;
+                    const y = r * cellSize;
+                    if (grid[r][c] === 1) {
+                        ctx.fillStyle = '#1e293b';
+                        ctx.fillRect(x, y, cellSize + 0.5, cellSize + 0.5);
+                        ctx.fillStyle = '#334155';
+                        ctx.fillRect(x + 1.5, y + 1.5, cellSize - 3, cellSize - 3);
+                    } else {
+                        ctx.strokeStyle = '#e2e8f0';
+                        ctx.lineWidth = 0.6;
+                        ctx.strokeRect(x, y, cellSize, cellSize);
+                    }
+                }
+            }
+
+            // Жүріп өткен ізді сызу
+            if (trailHistory.length > 1) {
+                ctx.beginPath();
+                ctx.strokeStyle = maze.color + '55';
+                ctx.lineWidth = cellSize * 0.36;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                trailHistory.forEach((pt, i) => {
+                    const cx = pt.x * cellSize + cellSize / 2;
+                    const cy = pt.y * cellSize + cellSize / 2;
+                    if (i === 0) ctx.moveTo(cx, cy);
+                    else ctx.lineTo(cx, cy);
+                });
+                ctx.stroke();
+            }
+
+            // Мәре (Әкесі 👨)
+            const goalX = maze.goal.x * cellSize;
+            const goalY = maze.goal.y * cellSize;
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(goalX + 2, goalY + 2, cellSize - 4, cellSize - 4);
+
+            ctx.font = `${Math.floor(cellSize * 0.72)}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('👨', goalX + cellSize / 2, goalY + cellSize / 2 + 1);
+
+            // Ойыншы (Бала 👦)
+            const pX = playerPos.x * cellSize;
+            const pY = playerPos.y * cellSize;
+
+            ctx.beginPath();
+            ctx.arc(pX + cellSize / 2, pY + cellSize / 2, cellSize * 0.42, 0, Math.PI * 2);
+            ctx.fillStyle = maze.color + '33';
+            ctx.fill();
+
+            ctx.fillText('👦', pX + cellSize / 2, pY + cellSize / 2 + 1);
+        }
+
+        function movePlayer(dx, dy) {
+            if (isMazeModalOpen || completedTeams.size >= 4) return;
+
+            const maze = teamMazes[currentTeamIndex];
+            const newX = playerPos.x + dx;
+            const newY = playerPos.y + dy;
+
+            if (
+                newY < 0 || newY >= maze.grid.length ||
+                newX < 0 || newX >= maze.grid[0].length ||
+                maze.grid[newY][newX] === 1
+            ) {
+                playWallSound();
+                return;
+            }
+
+            playerPos = { x: newX, y: newY };
+            stepsCount++;
+            trailHistory.push({ x: newX, y: newY });
+            document.getElementById('maze-steps-count').textContent = stepsCount;
+
+            playStepSound();
+            drawMaze();
+
+            if (newX === maze.goal.x && newY === maze.goal.y) {
+                setTimeout(() => {
+                    onTeamReachedGoal();
+                }, 180);
+            }
+        }
+
+        function onTeamReachedGoal() {
+            playSuccessSound();
+            isMazeModalOpen = true;
+            const maze = teamMazes[currentTeamIndex];
+
+            document.getElementById('maze-modal-team-title').textContent = `${maze.teamName} мәреге жетті! (Қадам: ${stepsCount})`;
+            document.getElementById('maze-modal-story').textContent = maze.story;
+            document.getElementById('maze-modal-question').textContent = maze.question;
+            document.getElementById('maze-modal-hint').textContent = maze.hint;
+            document.getElementById('maze-modal-hint-box').classList.add('hidden');
+
+            const nextBtn = document.getElementById('next-team-btn');
+            if (currentTeamIndex < teamMazes.length - 1) {
+                nextBtn.textContent = `${teamMazes[currentTeamIndex + 1].teamName} лабиринтіне өту ➔`;
+            } else {
+                nextBtn.textContent = 'Ойынды аяқтау 🏆';
+            }
+
+            const modal = document.getElementById('maze-finish-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function toggleMazeHint() {
+            document.getElementById('maze-modal-hint-box').classList.toggle('hidden');
+        }
+
+        function proceedToNextTeam() {
+            completedTeams.add(currentTeamIndex);
+            const modal = document.getElementById('maze-finish-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            isMazeModalOpen = false;
+
+            if (currentTeamIndex < teamMazes.length - 1) {
+                initTeamMaze(currentTeamIndex + 1);
+            } else {
+                updateTeamUI();
+                document.getElementById('all-teams-finished-overlay').classList.remove('hidden');
+            }
+        }
+
+        function restartCurrentTeamMaze() {
+            if (completedTeams.size >= 4) return;
+            initTeamMaze(currentTeamIndex);
+        }
+
+        function resetMazeGame() {
+            completedTeams.clear();
+            document.getElementById('all-teams-finished-overlay').classList.add('hidden');
+            initTeamMaze(0);
+        }
+
+        // ==========================================
+        // 6. ЭКРАНДА САУСАҚПЕН / ТІНТУІРМЕН ЖЫЛЖЫТУ
+        // ==========================================
+        function setupMazeTouchControls() {
+            const canvas = document.getElementById('maze-canvas');
+            if (!canvas) return;
+            let isDragging = false;
+
+            function handlePointerMove(clientX, clientY) {
+                if (isMazeModalOpen || completedTeams.size >= 4) return;
+                const rect = canvas.getBoundingClientRect();
+                const cols = teamMazes[currentTeamIndex].grid[0].length;
+                const cellSize = rect.width / cols;
+
+                const targetCol = Math.floor((clientX - rect.left) / cellSize);
+                const targetRow = Math.floor((clientY - rect.top) / cellSize);
+
+                const dx = targetCol - playerPos.x;
+                const dy = targetRow - playerPos.y;
+
+                // Тек көрші 1 ұяшыққа көлденең немесе тігінен жылжыту
+                if (Math.abs(dx) + Math.abs(dy) === 1) {
+                    movePlayer(dx, dy);
+                }
+            }
+
+            // Touch (Смартфон / Планшет / Интерактивті тақта)
+            canvas.addEventListener('touchstart', (e) => {
+                isDragging = true;
+                if (e.touches.length) {
+                    handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                if (!isDragging || !e.touches.length) return;
+                e.preventDefault();
+                handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', () => {
+                isDragging = false;
+            }, { passive: true });
+
+            // Mouse (Тінтуір)
+            canvas.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                handlePointerMove(e.clientX, e.clientY);
+            });
+
+            canvas.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                handlePointerMove(e.clientX, e.clientY);
+            });
+
+            window.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+        }
+
+        // Пернетақта арқылы басқару (қосымша)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+                closeResetConfirm();
+                return;
+            }
+            if (activeItemId !== null || isMazeModalOpen) return;
+
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                e.preventDefault();
+                movePlayer(0, -1);
+            } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+                e.preventDefault();
+                movePlayer(0, 1);
+            } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                e.preventDefault();
+                movePlayer(-1, 0);
+            } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                e.preventDefault();
+                movePlayer(1, 0);
+            }
+        });
+
+        // ==========================================
+        // 7. ЖАЛПЫ ҚАЙТА БАСТАУ ЖӘНЕ ЖҮКТЕЛУ
+        // ==========================================
+        function openResetConfirm() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetConfirm() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function resetAllGames() {
+            completedIds.clear();
+            isFirstRender = true;
+            closeResetConfirm();
+            renderGrid();
+            resetMazeGame();
+        }
+
+        window.addEventListener('resize', () => {
+            drawMaze();
+        });
+
+        window.onload = () => {
+            renderGrid();
+            initTeamMaze(0);
+            setupMazeTouchControls();
+        };
+    </script>
+</body>
+</html>
